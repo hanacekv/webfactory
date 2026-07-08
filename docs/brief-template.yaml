@@ -1,0 +1,185 @@
+# =============================================================================
+# AI Web Factory — client brief template (schema_version 1)
+# =============================================================================
+# Single source of truth for one client website. Field structure doubles as
+# the data model of the future web intake form (1 field = 1 form input).
+#
+# Conventions used in comments:
+#   [req]          required — validation fails if missing/invalid
+#   [opt]          optional
+#   enum(...)      allowed values only
+#   min–max        character length limits (or item counts where stated)
+#   mode           provided  = client text used verbatim (agent may fix typos,
+#                              never rewrite)
+#                  generate  = AI agent writes the copy from identity.description
+#                              (+ optional `hints`)
+#
+# Enforced by brief/schema/brief.schema.json (JSON Schema) plus cross-field
+# rules in scripts/validate.mjs — see rule list V1–V10 at the bottom.
+# =============================================================================
+
+meta:
+  schema_version: 1                 # [req] int — do not edit
+  brief_id: ""                      # [req] ^[a-z0-9][a-z0-9-]{2,30}$ — repo & preview subdomain id
+  created: ""                       # [req] ISO date YYYY-MM-DD
+
+# --- 1. Identity -------------------------------------------------------------
+identity:
+  company_name: ""                  # [req] 2–60
+  industry: ""                      # [req] 2–60, e.g. "winery", "law office"
+  description: ""                   # [req] 200–2000 — THE source text for every
+                                    # generate-mode section; richer = better copy
+  tone: professional                # [req] enum(professional, friendly, luxury, playful, technical)
+  language: cs                      # [req] enum(cs, sk, en, de) — one language per site in v1
+
+# --- 2. Sections -------------------------------------------------------------
+# Fixed set of section TYPES. hero, services, contact are mandatory; others
+# toggle via `enabled`. The brief only says WHAT the site contains (content).
+# HOW it is composed — order, component variants, backgrounds, rhythm — is
+# designed by the AI agent in design/manifest.yaml, picking exclusively from
+# the tested component library (src/_includes/components/ + registry.json).
+sections:
+
+  hero:                             # mandatory section
+    mode: provided                  # [req] enum(provided, generate)
+    headline: ""                    # [req if provided] 10–70
+    subheadline: ""                 # [opt] max 140
+    cta_label: ""                   # [req if provided] 2–30, e.g. "Book a tasting"
+    cta_target: contact             # [req] enum(contact, services, pricing) — in-page anchor
+    hints: ""                       # [opt] max 300 — guidance for generate mode
+
+  services:                         # mandatory section
+    mode: provided                  # [req] enum(provided, generate)
+    title: ""                       # [opt] max 60 — default per language ("Naše služby")
+    items:                          # [req if provided] 3–6 items
+      - name: ""                    # [req] 2–40
+        description: ""             # [req] 20–260
+        price_note: ""              # [opt] max 40, e.g. "od 450 Kč"
+    generate_count: 4               # [used if generate] int 3–6
+    hints: ""                       # [opt] max 300
+
+  about:
+    enabled: true                   # [req] bool
+    mode: generate                  # [req] enum(provided, generate)
+    text: ""                        # [req if provided] 200–1200
+    photo: ""                       # [opt] ref to assets.photos[].id
+    hints: ""                       # [opt] max 300
+
+  gallery:
+    enabled: false                  # [req] bool
+    title: ""                       # [opt] max 60
+    images: []                      # [req if enabled] 4–12 refs to assets.photos[].id
+                                    # (no generate mode — images come from assets/fallback)
+
+  references:
+    enabled: false                  # [req] bool
+    # HARD RULE: testimonials are always client-provided. There is intentionally
+    # no `mode` key — the agent must never fabricate references (rule V4).
+    items:                          # [req if enabled] 2–6
+      - quote: ""                   # [req] 20–300
+        author: ""                  # [req] 2–60
+        company: ""                 # [opt] max 60
+
+  pricing:
+    enabled: false                  # [req] bool
+    mode: provided                  # [req] enum(provided, generate) — generate only
+                                    # rephrases; concrete prices must be in items or hints
+    title: ""                       # [opt] max 60
+    items:                          # [req if enabled+provided] 1–8
+      - name: ""                    # [req] 2–50
+        price: ""                   # [req] 1–20 free text, e.g. "450 Kč", "from €30"
+        unit: ""                    # [opt] max 30, e.g. "/ person"
+        description: ""             # [opt] max 200
+        featured: false             # [opt] bool — highlighted card, max 1 per list (V7)
+    disclaimer: ""                  # [opt] max 200, e.g. VAT note
+    hints: ""                       # [opt] max 300
+
+  faq:
+    enabled: false                  # [req] bool
+    mode: provided                  # [req] enum(provided, generate)
+    items:                          # [req if enabled+provided] 3–10
+      - question: ""                # [req] 10–120
+        answer: ""                  # [req] 20–500
+    generate_count: 5               # [used if generate] int 3–10
+    hints: ""                       # [opt] max 300
+
+  contact:                          # mandatory section — factual data only,
+    address: ""                     # [req] 10–160 full postal address   (never generated)
+    phone: ""                       # [opt] E.164 or national format
+    email: ""                       # [req] valid e-mail — displayed publicly
+    opening_hours: []               # [opt] max 7 lines, e.g. "Po–Pá 9:00–17:00"
+    map_query: ""                   # [opt] address or "lat,lng" for map link/embed
+    form: true                      # [req] bool — render contact form
+
+# --- 3. Visual ----------------------------------------------------------------
+visual:
+  color_primary: ""                 # [req] hex ^#[0-9a-fA-F]{6}$ — must pass WCAG AA
+                                    # contrast ≥4.5:1 against #fff or #000 (V5)
+  color_secondary: ""               # [opt] hex — derived from primary when empty
+  font_pair: inter                  # [req] enum — curated self-hosted pairs, all latin-ext:
+                                    #   inter               Inter / Inter (neutral, modern)
+                                    #   playfair-inter      Playfair Display / Inter (elegant, premium)
+                                    #   fraunces-worksans   Fraunces / Work Sans (warm, crafty)
+                                    #   montserrat-opensans Montserrat / Open Sans (friendly, universal)
+                                    #   spacegrotesk-inter  Space Grotesk / Inter (tech)
+  style_references: []              # [opt] max 3 URLs of sites the client likes
+  style_keywords: []                # [opt] max 5, e.g. ["minimal", "airy", "traditional"]
+
+# --- 4. Assets ------------------------------------------------------------------
+assets:
+  logo: ""                          # [opt] path/URL, SVG or PNG ≥512 px — when empty,
+                                    # template renders a typographic logo from company_name
+  photos:                           # [opt] 0–20 items
+    - id: ""                        # [req] slug — referenced from sections (V3)
+      src: ""                       # [req] path or https URL (allowlisted sources, V9)
+      alt: ""                       # [req] 5–140 — accessibility + SEO
+      usage: gallery                # [req] enum(hero, about, gallery, og)
+  fallback: stock                   # [req] enum(stock, ai, none) — when a section needs
+                                    # an image and none matches:
+                                    #   stock — licensed stock, license recorded in
+                                    #           src/assets/LICENSES.md
+                                    #   ai    — AI-generated, marked in LICENSES.md
+                                    #   none  — sections render image-less variant
+
+# --- 5. SEO ---------------------------------------------------------------------
+seo:
+  title: ""                         # [req] 15–60 — <title>, pattern "Brand — value prop";
+                                    # must contain (part of) company_name (V6)
+  description: ""                   # [req] 50–155 — meta description
+  keywords: []                      # [opt] max 8 phrases — copy guidance for the agent,
+                                    # not a meta tag
+  locality:                         # [req] — local SEO + JSON-LD LocalBusiness
+    city: ""                        # [req] 2–60
+    region: ""                      # [opt] max 60
+    country: CZ                     # [req] ISO 3166-1 alpha-2
+
+# --- 6. Tech --------------------------------------------------------------------
+tech:
+  domain: ""                        # [req] production FQDN, no scheme/path (V8)
+  preview_subdomain: ""             # [opt] default "{brief_id}.preview.<factory-domain>"
+  contact_form:
+    recipient_email: ""             # [req if sections.contact.form] submissions target
+    provider: web3forms             # [req] enum(web3forms) — single relay in v1
+    access_key: ""                  # [req if form] Web3Forms access key (public by design)
+  analytics:
+    enabled: false                  # [req] bool
+    provider: umami                 # [req] enum(umami) — self-hosted, cookieless
+    site_id: ""                     # [req if enabled] UUID from Umami instance
+  cookie_banner: auto               # [req] enum(auto, on, off) — auto shows the banner
+                                    # only if non-essential cookies exist; with cookieless
+                                    # Umami this means hidden
+
+# =============================================================================
+# Cross-field validation rules (scripts/validate.mjs):
+#   V1  every `mode: provided` section has all its [req if provided] fields
+#   V2  enabled gallery needs ≥4 image refs, or assets.fallback != none
+#   V3  every photo id referenced from sections exists in assets.photos
+#   V4  references: `items` are mandatory — generating testimonials is forbidden
+#   V5  color_primary reaches WCAG AA (≥4.5:1) against #fff or #000; the build
+#       picks the passing text color automatically
+#   V6  seo.title contains company_name or a distinctive part of it
+#   V7  pricing.items: at most one `featured: true`
+#   V8  tech.domain and preview_subdomain are valid FQDNs (no scheme, no path)
+#   V9  photos[].src URLs are https and from an allowlisted source
+#   V10 total provided text ≤ 20 000 chars (sanity cap for the pipeline)
+# =============================================================================
