@@ -1,9 +1,11 @@
 # webfactory
 
-Client-facing intake form for the AI web factory. Clients fill in a structured
-brief; the form validates it and produces `brief-<id>.yaml` — the exact input
-of the site-generation pipeline (see `docs/brief-template.yaml` for the data
-model with limits and rules).
+Client-facing **quick intake form** for the AI web factory (service *WebFactory*
+by Ajtík.eu). Only three fields are required — company name, description,
+e-mail — everything else is optional; missing answers default to AI generation
+per the layout-manifest model. The form emits `brief-<id>.yaml` with
+`meta.intake: quick`; the full canonical data model (used later in production)
+is `docs/brief-template.yaml`.
 
 **Live:** https://webfactory.ajtik.eu
 
@@ -11,10 +13,10 @@ model with limits and rules).
 
 Pure static site — no backend, no build step, no dependencies.
 
-- `site/index.html` — the form (Czech UI), field structure mirrors the brief template 1:1
-- `site/js/brief-model.js` — pure logic: validation rules, YAML emitter, brief assembly (Node-testable)
-- `site/js/form.js` — DOM glue: dynamic rows, live counters, conditional blocks, submit
-- `site/css/style.css` — styling, dark mode via `prefers-color-scheme`
+- `site/index.html` — the form (Czech UI): 3 required fields + collapsed optional details
+- `site/js/brief-model.js` — pure logic: field-keyed validation, YAML emitter, quick-brief assembly (Node-testable)
+- `site/js/form.js` — DOM glue: inline per-field errors (blur + submit), live counter, submit
+- `site/css/style.css` — styling, Ajtík.eu text logo, dark mode via `prefers-color-scheme`
 
 Submit behaviour: with `WEB3FORMS_KEY` set (top of `form.js`) the YAML is sent
 via Web3Forms to `RECIPIENT_EMAIL`; without a key the form falls back to

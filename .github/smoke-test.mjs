@@ -1,70 +1,60 @@
-// Smoke test: brief-model builds a valid, parseable YAML brief from sample data.
-// Runs in CI (and locally: node .github/smoke-test.mjs)
+// Smoke test for the quick intake model: validation, YAML output, defaults.
+// Run: node .github/smoke-test.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert";
 const require = createRequire(import.meta.url);
 const M = require("../site/js/brief-model.js");
 
-const sample = {
-  identity: {
-    company_name: "Vinařství Kamenný vrch",
-    industry: "vinařství",
-    description: "x".repeat(300),
-    tone: "friendly",
-    language: "cs"
-  },
-  sections: {
-    hero: { mode: "provided", headline: "Víno z vápencových svahů", subheadline: "", cta_label: "Rezervovat", cta_target: "contact", hints: "" },
-    services: {
-      mode: "provided", title: "",
-      items: [
-        { name: "Prodej vína", description: "Prodej lahvových vín přímo ze dvora.", price_note: "" },
-        { name: "Degustace", description: "Řízená ochutnávka v historickém sklepě.", price_note: "od 450 Kč" },
-        { name: "Prohlídky", description: "Komentované procházky vinicemi s výkladem.", price_note: "" }
-      ],
-      generate_count: 4, hints: ""
-    },
-    about: { enabled: true, mode: "generate", text: "", photo: "", hints: "tři generace" },
-    gallery: { enabled: false, title: "" },
-    references: { enabled: false, items: [] },
-    pricing: { enabled: false, mode: "provided", title: "", items: [], disclaimer: "", hints: "" },
-    faq: { enabled: true, mode: "generate", items: [], generate_count: 5, hints: "" },
-    contact: {
-      address: "Vinařská 142, 692 01 Mikulov", phone: "+420 605 123 456",
-      email: "info@example.cz", opening_hours: ["Po–Pá 13:00–18:00"], map_query: "", form: true
-    }
-  },
-  visual: { color_primary: "#5E1B33", color_secondary: "", font_pair: "playfair-inter", style_references: [], style_keywords: ["elegantní"] },
-  assets: { logo: "", photos: [{ id: "photo-1", src: "https://example.com/a.jpg", alt: "Vinice na svahu Pálavy", usage: "hero" }], fallback: "stock" },
-  seo: {
-    title: "Vinařství Kamenný vrch — víno z Mikulova",
-    description: "Rodinné vinařství na svazích Pálavy. Degustace, prodej ze dvora." ,
-    keywords: ["vinařství Mikulov"], locality: { city: "Mikulov", region: "", country: "CZ" }
-  },
-  tech: {
-    domain: "vinarstvi-kamennyvrch.cz", preview_subdomain: "",
-    contact_form: { recipient_email: "info@example.cz", provider: "web3forms", access_key: "" },
-    analytics: { enabled: false, provider: "umami", site_id: "" }, cookie_banner: "auto"
-  },
+const good = {
+  company_name: "Vinařství Kamenný vrch",
+  description: "Rodinné vinařství z Mikulova hospodařící na vápencových svazích Pálavy. " +
+    "Specializujeme se na bílé odrůdy vyráběné šetrně, pořádáme degustace v historickém sklepě " +
+    "a většinu produkce prodáme ze dvora stálým zákazníkům.",
+  email: "info@example.cz",
+  industry: "vinařství",
+  tone: "",
+  color_primary: "#5E1B33",
+  phone: "+420 605 123 456",
+  address: "",
+  links: ["https://www.sonberk.cz", "https://drive.google.com/drive/folders/abc"],
+  notes: "Web potřebujeme do konce měsíce.",
   consent: true
 };
 
-// 1) validation passes on good data
-const errors = M.validate(sample);
-assert.deepStrictEqual(errors, [], "expected no validation errors, got: " + JSON.stringify(errors));
+// 1) good data → no errors
+assert.deepStrictEqual(M.validate(good), [], "expected no validation errors");
 
-// 2) validation catches bad data
-const bad = structuredClone(sample);
-bad.identity.description = "krátký";
-bad.visual.color_primary = "red";
+// 2) bad data → field-keyed errors
+const bad = structuredClone(good);
+bad.company_name = "X";
+bad.description = "krátký text";
+bad.email = "neni-email";
+bad.color_primary = "red";
+bad.links = ["ftp://spatny.odkaz"];
 bad.consent = false;
-assert.ok(M.validate(bad).length >= 3, "expected errors for bad data");
+const errs = M.validate(bad);
+const fields = errs.map(e => e.field).sort();
+assert.deepStrictEqual(fields, ["color_primary", "company_name", "consent", "description", "email", "links"],
+  "unexpected error fields: " + JSON.stringify(fields));
+assert.ok(errs.every(e => typeof e.msg === "string" && e.msg.length > 5), "messages present");
 
-// 3) YAML output parses (js-yaml dev dependency in CI only)
-const brief = M.buildBrief(sample, "2026-07-08");
+// 3) one error per field max (inline UI shows a single message)
+const dup = structuredClone(good);
+dup.links = ["nope", "also-nope"];
+assert.strictEqual(M.validate(dup).filter(e => e.field === "links").length, 1);
+
+// 4) brief assembly + YAML round-trip
+const brief = M.buildBrief(good, "2026-07-08");
+assert.strictEqual(brief.meta.intake, "quick");
+assert.strictEqual(brief.meta.brief_id, "vinarstvi-kamenny-vrch");
+assert.strictEqual(brief.identity.tone, "professional", "empty tone falls back to professional");
+assert.strictEqual(brief.sections.hero.mode, "generate");
+assert.strictEqual(brief.sections.contact.email, good.email);
+assert.strictEqual(brief.tech.contact_form.recipient_email, good.email);
+assert.strictEqual(brief.visual.font_pair, "", "AI picks the font pair");
+assert.strictEqual(brief.intake.links.length, 2);
+
 const yamlText = M.toYaml(brief);
-assert.ok(brief.meta.brief_id === "vinarstvi-kamenny-vrch", "slug: " + brief.meta.brief_id);
-
 let parsed;
 try {
   const yaml = await import("js-yaml");
@@ -76,9 +66,9 @@ try {
   parsed = yaml.load(yamlText);
 }
 assert.strictEqual(parsed.meta.schema_version, 1);
-assert.strictEqual(parsed.identity.company_name, sample.identity.company_name);
-assert.strictEqual(parsed.sections.services.items.length, 3);
-assert.strictEqual(parsed.sections.contact.opening_hours[0], "Po–Pá 13:00–18:00");
+assert.strictEqual(parsed.identity.company_name, good.company_name);
 assert.strictEqual(parsed.visual.color_primary, "#5E1B33");
+assert.strictEqual(parsed.intake.notes, good.notes);
+assert.deepStrictEqual(parsed.sections.references.items, []);
 
-console.log("smoke test OK — YAML parses, validation works, slug =", brief.meta.brief_id);
+console.log("smoke test OK — quick intake model valid, YAML parses, slug =", brief.meta.brief_id);
