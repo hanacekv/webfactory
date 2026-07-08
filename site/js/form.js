@@ -1,5 +1,5 @@
-/* form.js — DOM glue: dynamic rows, live counters, conditional blocks,
- * gathering data, validation display, submit (Web3Forms or download+mailto).
+/* form.js — DOM glue for the quick intake form: inline validation,
+ * live counter, color sync, submit (Web3Forms or download+mailto fallback).
  */
 (function () {
   "use strict";
@@ -11,231 +11,74 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var val = function (id) { return ($(id) ? $(id).value : "").trim(); };
-  var radio = function (name) {
-    var el = document.querySelector('input[name="' + name + '"]:checked');
-    return el ? el.value : "";
-  };
 
-  /* ---- dynamic item rows ---- */
-  var ROWS = {
-    services: {
-      min: 3, max: 6, fields: [
-        ["name", "Název služby", "text", 40],
-        ["description", "Popis (1–3 věty)", "textarea", 260],
-        ["price_note", "Cena — nepovinné (např. od 450 Kč)", "text", 40]
-      ]
-    },
-    references: {
-      min: 2, max: 6, fields: [
-        ["quote", "Co zákazník řekl", "textarea", 300],
-        ["author", "Jméno", "text", 60],
-        ["company", "Firma / město — nepovinné", "text", 60]
-      ]
-    },
-    pricing: {
-      min: 1, max: 8, fields: [
-        ["name", "Název položky", "text", 50],
-        ["price", "Cena (např. 450 Kč)", "text", 20],
-        ["unit", "Jednotka — nepovinné (např. / osoba)", "text", 30],
-        ["description", "Popis — nepovinné", "text", 200],
-        ["featured", "Zvýraznit", "checkbox", 0]
-      ]
-    },
-    faq: {
-      min: 3, max: 10, fields: [
-        ["question", "Otázka", "text", 120],
-        ["answer", "Odpověď", "textarea", 500]
-      ]
-    },
-    photos: {
-      min: 0, max: 20, fields: [
-        ["src", "https:// odkaz na fotku", "url", 500],
-        ["alt", "Co je na fotce (jedna věta)", "text", 140],
-        ["usage", "Použití", "select:hero=úvodní fotka,about=o nás,gallery=galerie,og=náhled při sdílení", 0]
-      ]
+  /* ---- inline errors ---- */
+  var FIELDS = ["company_name", "description", "email", "color_primary", "links", "industry", "notes", "consent"];
+
+  function setError(field, msg) {
+    var box = $("err-" + field), input = $(field);
+    if (box) box.textContent = msg || "";
+    if (input) {
+      input.classList.toggle("invalid", !!msg);
+      if (msg) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
     }
-  };
-
-  function addRow(kind) {
-    var cfg = ROWS[kind], box = $(kind + "_items");
-    if (box.children.length >= cfg.max) return;
-    var row = document.createElement("div");
-    row.className = "item";
-    cfg.fields.forEach(function (f) {
-      var wrap = document.createElement("label");
-      var el;
-      if (f[2] === "textarea") { el = document.createElement("textarea"); el.rows = 2; }
-      else if (f[2] === "checkbox") { el = document.createElement("input"); el.type = "checkbox"; wrap.className = "check"; }
-      else if (f[2].indexOf("select:") === 0) {
-        el = document.createElement("select");
-        f[2].slice(7).split(",").forEach(function (opt) {
-          var kv = opt.split("="), o = document.createElement("option");
-          o.value = kv[0]; o.textContent = kv[1]; el.appendChild(o);
-        });
-      } else { el = document.createElement("input"); el.type = f[2]; }
-      if (f[3]) el.maxLength = f[3];
-      el.dataset.field = f[0];
-      if (f[2] === "checkbox") { wrap.appendChild(el); wrap.appendChild(document.createTextNode(" " + f[1])); }
-      else { wrap.appendChild(document.createTextNode(f[1])); wrap.appendChild(el); }
-      row.appendChild(wrap);
-    });
-    var del = document.createElement("button");
-    del.type = "button"; del.className = "del"; del.textContent = "×";
-    del.title = "odebrat";
-    del.onclick = function () { if (box.children.length > cfg.min) row.remove(); };
-    row.appendChild(del);
-    box.appendChild(row);
   }
-
-  function rows(kind) {
-    return Array.prototype.map.call($(kind + "_items").children, function (row) {
-      var o = {};
-      row.querySelectorAll("[data-field]").forEach(function (el) {
-        o[el.dataset.field] = el.type === "checkbox" ? el.checked : el.value.trim();
-      });
-      return o;
-    });
-  }
-
-  document.querySelectorAll("[data-add]").forEach(function (btn) {
-    btn.addEventListener("click", function () { addRow(btn.dataset.add); });
-  });
-  for (var i = 0; i < 3; i++) addRow("services");
-  addRow("references"); addRow("references");
-  addRow("pricing"); addRow("faq"); addRow("faq"); addRow("faq");
-  addRow("photos");
-
-  /* ---- conditional visibility ---- */
-  function refreshConditions() {
-    document.querySelectorAll("[data-when]").forEach(function (el) {
-      var kv = el.dataset.when.split("=");
-      el.hidden = radio(kv[0]) !== kv[1];
-    });
-    document.querySelectorAll("[data-show]").forEach(function (el) {
-      el.hidden = !$(el.dataset.show).checked;
-    });
-  }
-  document.addEventListener("change", refreshConditions);
-  refreshConditions();
-
-  /* ---- live counters + color sync + contrast hint ---- */
-  function refreshCounters() {
-    document.querySelectorAll(".counter").forEach(function (c) {
-      var el = $(c.dataset.for), n = el.value.trim().length;
-      var min = +c.dataset.min, max = +c.dataset.max;
-      c.textContent = n + " / " + min + "–" + max;
-      c.classList.toggle("bad", n > 0 && (n < min || n > max));
-    });
-  }
-  document.addEventListener("input", refreshCounters);
-  refreshCounters();
-
-  function bindColor(picker, text) {
-    $(picker).addEventListener("input", function () { $(text).value = $(picker).value; hintContrast(); });
-    $(text).addEventListener("input", function () {
-      if (M.isHex($(text).value)) $(picker).value = $(text).value;
-      hintContrast();
-    });
-  }
-  function hintContrast() {
-    var h = $("color_primary").value, out = $("contrast_hint");
-    if (!M.isHex(h)) { out.textContent = ""; return; }
-    var cw = M.contrastVsWhite(h);
-    out.textContent = cw >= 4.5 ? "Na barvě bude bílý text." : "Na barvě bude tmavý text (barva je světlá).";
-  }
-  bindColor("color_primary_picker", "color_primary");
-  bindColor("color_secondary_picker", "color_secondary");
-  hintContrast();
-
-  /* ---- gather all data ---- */
-  function csv(id, limit) {
-    return val(id) ? val(id).split(",").map(function (s) { return s.trim(); })
-      .filter(Boolean).slice(0, limit) : [];
-  }
+  function clearErrors() { FIELDS.forEach(function (f) { setError(f, ""); }); }
 
   function gather() {
-    var photos = rows("photos").filter(function (p) { return p.src; });
-    photos.forEach(function (p, i) { p.id = "photo-" + (i + 1); });
     return {
-      identity: {
-        company_name: val("company_name"), industry: val("industry"),
-        description: val("description"), tone: val("tone"), language: val("language")
-      },
-      sections: {
-        hero: {
-          mode: radio("hero_mode"), headline: val("hero_headline"),
-          subheadline: val("hero_subheadline"), cta_label: val("hero_cta_label"),
-          cta_target: val("hero_cta_target"), hints: val("hero_hints")
-        },
-        services: {
-          mode: radio("services_mode"), title: "",
-          items: radio("services_mode") === "provided" ? rows("services") : [],
-          generate_count: +val("services_generate_count") || 4,
-          hints: val("services_hints")
-        },
-        about: {
-          enabled: $("about_enabled").checked, mode: radio("about_mode"),
-          text: val("about_text"), photo: "", hints: val("about_hints")
-        },
-        gallery: { enabled: $("gallery_enabled").checked, title: val("gallery_title") },
-        references: {
-          enabled: $("references_enabled").checked,
-          items: $("references_enabled").checked ? rows("references") : []
-        },
-        pricing: {
-          enabled: $("pricing_enabled").checked, mode: "provided", title: "",
-          items: $("pricing_enabled").checked ? rows("pricing") : [],
-          disclaimer: val("pricing_disclaimer"), hints: ""
-        },
-        faq: {
-          enabled: $("faq_enabled").checked, mode: radio("faq_mode"),
-          items: $("faq_enabled").checked && radio("faq_mode") === "provided" ? rows("faq") : [],
-          generate_count: +val("faq_generate_count") || 5, hints: val("faq_hints")
-        },
-        contact: {
-          address: val("contact_address"), phone: val("contact_phone"),
-          email: val("contact_email"),
-          opening_hours: val("contact_hours") ? val("contact_hours").split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 7) : [],
-          map_query: val("contact_map"), form: $("contact_form_enabled").checked
-        }
-      },
-      visual: {
-        color_primary: val("color_primary"), color_secondary: val("color_secondary"),
-        font_pair: val("font_pair"),
-        style_references: csv("style_references", 3),
-        style_keywords: csv("style_keywords", 5)
-      },
-      assets: { logo: val("logo_url"), photos: photos, fallback: val("assets_fallback") },
-      seo: {
-        title: val("seo_title"), description: val("seo_description"),
-        keywords: csv("seo_keywords", 8),
-        locality: { city: val("seo_city"), region: val("seo_region"), country: val("seo_country") }
-      },
-      tech: {
-        domain: val("domain").replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
-        preview_subdomain: "",
-        contact_form: {
-          recipient_email: $("contact_form_enabled").checked ? (val("form_recipient") || val("contact_email")) : "",
-          provider: "web3forms", access_key: ""
-        },
-        analytics: { enabled: $("analytics_enabled").checked, provider: "umami", site_id: "" },
-        cookie_banner: "auto"
-      },
+      company_name: val("company_name"),
+      description: val("description"),
+      email: val("email"),
+      industry: val("industry"),
+      tone: val("tone"),
+      color_primary: val("color_primary"),
+      phone: val("phone"),
+      address: val("address"),
+      links: val("links") ? val("links").split("\n").map(function (s) { return s.trim(); }).filter(Boolean) : [],
+      notes: val("notes"),
       consent: $("consent").checked
     };
   }
 
-  /* ---- submit ---- */
-  function showErrors(list) {
-    var box = $("errors");
-    box.hidden = list.length === 0;
-    box.innerHTML = "";
-    list.forEach(function (msg) {
-      var p = document.createElement("p"); p.textContent = "• " + msg; box.appendChild(p);
-    });
-    if (list.length) box.scrollIntoView({ behavior: "smooth", block: "center" });
+  function validateField(field) {
+    var errors = M.validate(gather());
+    var mine = errors.find(function (e) { return e.field === field; });
+    setError(field, mine ? mine.msg : "");
+    return !mine;
   }
 
+  /* validate on blur; once a field has an error, re-check live while typing */
+  ["company_name", "description", "email", "color_primary", "links"].forEach(function (f) {
+    var el = $(f);
+    el.addEventListener("blur", function () { if (el.value.trim()) validateField(f); });
+    el.addEventListener("input", function () {
+      if (el.classList.contains("invalid")) validateField(f);
+    });
+  });
+  $("consent").addEventListener("change", function () { validateField("consent"); });
+
+  /* ---- live counter for description ---- */
+  var MIN_D = M.LIMITS.description[0], MAX_D = M.LIMITS.description[1];
+  function refreshCounter() {
+    var n = val("description").length, c = $("counter-description");
+    c.textContent = n + " / " + MAX_D + " znaků" + (n < 200 ? " · doporučujeme aspoň 200" : "");
+    c.classList.toggle("bad", n > 0 && n < MIN_D);
+  }
+  $("description").addEventListener("input", refreshCounter);
+  refreshCounter();
+
+  /* ---- color picker sync + contrast hint in placeholder tone ---- */
+  $("color_picker").addEventListener("input", function () {
+    $("color_primary").value = $("color_picker").value;
+    validateField("color_primary");
+  });
+  $("color_primary").addEventListener("input", function () {
+    if (M.isHex(val("color_primary"))) $("color_picker").value = val("color_primary");
+  });
+
+  /* ---- submit ---- */
   function download(name, text) {
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: "text/yaml" }));
@@ -245,26 +88,40 @@
   $("brief-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (val("website")) return; /* honeypot */
+
     var data = gather();
     var errors = M.validate(data);
-    showErrors(errors);
-    if (errors.length) return;
+    clearErrors();
+    errors.forEach(function (e) { setError(e.field, e.msg); });
+    if (errors.length) {
+      var first = $(errors[0].field);
+      if (first) {
+        var more = first.closest("details");
+        if (more) more.open = true;
+        first.focus();
+        first.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
 
     var today = new Date().toISOString().slice(0, 10);
     var brief = M.buildBrief(data, today);
-    var yaml = "# WebFactory client brief — generated " + today + "\n" + M.toYaml(brief) + "\n";
+    var yaml = "# WebFactory quick intake brief — generated " + today + "\n" +
+      "# Fields not asked in the quick form default to AI generation;\n" +
+      "# the full data model is docs/brief-template.yaml in the webfactory repo.\n" +
+      M.toYaml(brief) + "\n";
     var fname = "brief-" + brief.meta.brief_id + ".yaml";
 
     var btn = $("submit_btn");
     btn.disabled = true; btn.textContent = "Odesílám…";
 
     function done(sent) {
-      document.getElementById("brief-form").hidden = true;
+      $("brief-form").hidden = true;
       var r = $("result"); r.hidden = false;
       $("yaml_preview").textContent = yaml;
       if (sent) {
         $("result_text").textContent = "Díky! Zadání pro „" + brief.identity.company_name +
-          "“ dorazilo. Ozveme se do 2 pracovních dnů. Kopii zadání si můžete stáhnout níže.";
+          "“ dorazilo. Náhled pošleme na " + data.email + " do 2 pracovních dnů. Kopii zadání si můžete stáhnout níže.";
       } else {
         $("result_title").textContent = "Zadání připraveno";
         $("result_text").textContent = "Stáhněte si soubor a pošlete nám ho e-mailem — nebo použijte tlačítko níže.";
@@ -272,7 +129,7 @@
         m.hidden = false;
         m.href = "mailto:" + RECIPIENT_EMAIL +
           "?subject=" + encodeURIComponent("Zadání webu: " + brief.identity.company_name) +
-          "&body=" + encodeURIComponent("Dobrý den,\nv příloze posílám zadání webu (soubor " + fname + " stažený z webfactory).\n");
+          "&body=" + encodeURIComponent("Dobrý den,\nv příloze posílám zadání webu (soubor " + fname + " stažený z WebFactory).\n");
       }
       $("download_btn").onclick = function () { download(fname, yaml); };
       r.scrollIntoView({ behavior: "smooth" });
@@ -286,16 +143,16 @@
           access_key: WEB3FORMS_KEY,
           subject: "WebFactory brief: " + brief.identity.company_name,
           from_name: "WebFactory formulář",
-          email: brief.sections.contact.email,
+          email: data.email,
           message: yaml
         })
       }).then(function (r) { return r.json(); })
-        .then(function (r) { done(!!r.success); if (!r.success) throw 0; })
+        .then(function (r) { done(!!r.success); })
         .catch(function () { done(false); })
-        .finally(function () { btn.disabled = false; btn.textContent = "Odeslat zadání"; });
+        .finally(function () { btn.disabled = false; btn.textContent = "Chci náhled zdarma"; });
     } else {
       done(false);
-      btn.disabled = false; btn.textContent = "Odeslat zadání";
+      btn.disabled = false; btn.textContent = "Chci náhled zdarma";
     }
   });
 })();

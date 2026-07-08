@@ -3,297 +3,93 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>WebFactory — zadání nového webu</title>
-  <meta name="description" content="Vyplňte zadání a my z něj vyrobíme váš web. Náhled do několika dní, platíte až po schválení.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3557'/%3E%3Cpath d='M7 11l4 10 3-7 3 7 4-10' stroke='%23f4a261' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>WebFactory — nový web ze stručného zadání | Ajtík.eu</title>
+  <meta name="description" content="Popište svou firmu a WebFactory navrhne váš web. Náhled zdarma do pár dní, platíte až po schválení.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d3557'/%3E%3Cpath d='M9 24L16 8l7 16M11.8 18.5h8.4' stroke='%23f4a261' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header class="hero">
   <div class="wrap">
-    <p class="brand">Web<span>Factory</span></p>
-    <h1>Zadání nového webu</h1>
-    <p class="lead">Vyplňte, co má váš web říkat a jak má působit. Kde text nemáte, napíšeme ho za vás
-      z popisu firmy. Do několika dní dostanete odkaz na náhled — platíte až po schválení.</p>
+    <p class="brand" aria-label="Ajtík.eu">Ajtík<span>.eu</span></p>
+    <h1>WebFactory</h1>
+    <p class="tagline">Nový web ze stručného zadání</p>
+    <p class="lead">Stačí popsat firmu vlastními slovy — texty, vzhled i rozvržení navrhneme my.
+      Do pár dní dostanete odkaz na náhled zdarma. Platíte, až když se vám líbí.</p>
   </div>
 </header>
 
 <main class="wrap">
   <form id="brief-form" novalidate>
 
-    <details class="card" open>
-      <summary><span class="step">1</span> Základní informace</summary>
+    <div class="card">
+      <label for="company_name">Název firmy nebo projektu *</label>
+      <input type="text" id="company_name" maxlength="60" autocomplete="organization" placeholder="Vinařství Kamenný vrch">
+      <span class="err" id="err-company_name" aria-live="polite"></span>
+
+      <label for="description">Čím se zabýváte a co má web sdělit? *</label>
+      <textarea id="description" rows="8" maxlength="2000"
+        placeholder="Kdo jste, co nabízíte, pro koho, co vás odlišuje, čeho si zákazníci cení… Pište volně, jako byste to vyprávěli známému. Čím víc napíšete, tím lepší návrh dostanete."></textarea>
+      <div class="fieldfoot">
+        <span class="err" id="err-description" aria-live="polite"></span>
+        <span class="counter" id="counter-description"></span>
+      </div>
+
+      <label for="email">Váš e-mail *</label>
+      <input type="email" id="email" autocomplete="email" placeholder="jan@mojefirma.cz">
+      <span class="hint">Sem pošleme odkaz na náhled. Nic jiného posílat nebudeme.</span>
+      <span class="err" id="err-email" aria-live="polite"></span>
+    </div>
+
+    <details class="card more">
+      <summary>Chcete něco upřesnit? <span class="hint">nepovinné — vše ostatní navrhneme za vás</span></summary>
       <div class="grid">
-        <label class="span2">Název firmy *
-          <input type="text" id="company_name" maxlength="60" placeholder="Vinařství Kamenný vrch" required>
+        <label>Obor podnikání
+          <input type="text" id="industry" maxlength="60" placeholder="vinařství">
         </label>
-        <label>Obor podnikání *
-          <input type="text" id="industry" maxlength="60" placeholder="vinařství" required>
-        </label>
-        <label>Jazyk webu *
-          <select id="language">
-            <option value="cs" selected>čeština</option>
-            <option value="sk">slovenština</option>
-            <option value="en">angličtina</option>
-            <option value="de">němčina</option>
-          </select>
-        </label>
-        <label class="span2">Popis firmy * <span class="hint">200–2000 znaků — z tohoto textu píšeme vše ostatní; čím víc napíšete, tím lepší texty dostanete</span>
-          <textarea id="description" rows="7" maxlength="2000" required
-            placeholder="Kdo jste, co děláte, pro koho, jak dlouho, co vás odlišuje, čeho si zákazníci cení…"></textarea>
-          <span class="counter" data-for="description" data-min="200" data-max="2000"></span>
-        </label>
-        <label>Tón komunikace *
+        <label>Tón komunikace
           <select id="tone">
-            <option value="professional" selected>profesionální</option>
+            <option value="" selected>nechte na nás</option>
+            <option value="professional">profesionální</option>
             <option value="friendly">přátelský</option>
             <option value="luxury">prémiový</option>
             <option value="playful">hravý</option>
             <option value="technical">technický</option>
           </select>
         </label>
-      </div>
-    </details>
-
-    <details class="card" open>
-      <summary><span class="step">2</span> Úvodní část webu (hero)</summary>
-      <div class="modeswitch" data-section="hero">
-        <label><input type="radio" name="hero_mode" value="provided" checked> Text dodám</label>
-        <label><input type="radio" name="hero_mode" value="generate"> Napište ho za mě</label>
-      </div>
-      <div class="grid" data-when="hero_mode=provided">
-        <label class="span2">Hlavní titulek *
-          <input type="text" id="hero_headline" maxlength="70" placeholder="Víno z vápencových svahů Pálavy">
-          <span class="counter" data-for="hero_headline" data-min="10" data-max="70"></span>
-        </label>
-        <label class="span2">Podtitulek
-          <input type="text" id="hero_subheadline" maxlength="140" placeholder="Rodinné vinařství v Mikulově — tři generace, poctivé bílé víno.">
-        </label>
-        <label>Text hlavního tlačítka *
-          <input type="text" id="hero_cta_label" maxlength="30" placeholder="Rezervovat degustaci">
-        </label>
-        <label>Tlačítko vede na
-          <select id="hero_cta_target">
-            <option value="contact" selected>kontakt</option>
-            <option value="services">služby</option>
-            <option value="pricing">ceník</option>
-          </select>
-        </label>
-      </div>
-      <div class="grid" data-when="hero_mode=generate" hidden>
-        <label class="span2">Na co se má titulek zaměřit? <span class="hint">nepovinné</span>
-          <input type="text" id="hero_hints" maxlength="300" placeholder="např. zdůraznit rodinnou tradici a polohu na Pálavě">
-        </label>
-      </div>
-    </details>
-
-    <details class="card" open>
-      <summary><span class="step">3</span> Služby / nabídka</summary>
-      <div class="modeswitch" data-section="services">
-        <label><input type="radio" name="services_mode" value="provided" checked> Vypíšu je</label>
-        <label><input type="radio" name="services_mode" value="generate"> Sestavte je z popisu firmy</label>
-      </div>
-      <div data-when="services_mode=provided">
-        <div id="services_items" class="items"></div>
-        <button type="button" class="add" data-add="services">+ přidat službu</button>
-        <p class="hint">3–6 služeb. U každé název, 1–3 věty popisu a volitelně cenu.</p>
-      </div>
-      <div class="grid" data-when="services_mode=generate" hidden>
-        <label>Kolik služeb máme popsat?
-          <select id="services_generate_count">
-            <option>3</option><option selected>4</option><option>5</option><option>6</option>
-          </select>
-        </label>
-        <label class="span2">Poznámka pro nás <span class="hint">nepovinné</span>
-          <input type="text" id="services_hints" maxlength="300" placeholder="např. hlavní je prodej ze dvora, degustace až na druhém místě">
-        </label>
-      </div>
-    </details>
-
-    <details class="card">
-      <summary><span class="step">4</span> Volitelné sekce <span class="hint">— o nás, galerie, reference, ceník, FAQ</span></summary>
-
-      <fieldset>
-        <legend><label><input type="checkbox" id="about_enabled" checked> Sekce „O nás“</label></legend>
-        <div data-show="about_enabled">
-          <div class="modeswitch">
-            <label><input type="radio" name="about_mode" value="generate" checked> Napište ho za mě</label>
-            <label><input type="radio" name="about_mode" value="provided"> Text dodám</label>
-          </div>
-          <div class="grid" data-when="about_mode=provided" hidden>
-            <label class="span2">Text o nás
-              <textarea id="about_text" rows="5" maxlength="1200"></textarea>
-              <span class="counter" data-for="about_text" data-min="200" data-max="1200"></span>
-            </label>
-          </div>
-          <div class="grid" data-when="about_mode=generate">
-            <label class="span2">Co v textu nesmí chybět? <span class="hint">nepovinné</span>
-              <input type="text" id="about_hints" maxlength="300" placeholder="např. tři generace rodiny, ekologické hospodaření od 2021">
-            </label>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend><label><input type="checkbox" id="gallery_enabled"> Galerie fotek</label></legend>
-        <div data-show="gallery_enabled" hidden>
-          <p class="hint">Do galerie použijeme fotky, které níže v kroku 6 označíte jako „galerie“ (aspoň 4),
-            případně je doplníme podle vaší volby tamtéž.</p>
-          <label>Nadpis galerie <input type="text" id="gallery_title" maxlength="60" placeholder="Ze sklepa i z vinic"></label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend><label><input type="checkbox" id="references_enabled"> Reference zákazníků</label></legend>
-        <div data-show="references_enabled" hidden>
-          <div id="references_items" class="items"></div>
-          <button type="button" class="add" data-add="references">+ přidat referenci</button>
-          <p class="hint">2–6 referencí. Pouze skutečné — reference za vás nikdy nevymýšlíme.</p>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend><label><input type="checkbox" id="pricing_enabled"> Ceník</label></legend>
-        <div data-show="pricing_enabled" hidden>
-          <div id="pricing_items" class="items"></div>
-          <button type="button" class="add" data-add="pricing">+ přidat položku</button>
-          <label class="mt">Poznámka pod ceníkem
-            <input type="text" id="pricing_disclaimer" maxlength="200" placeholder="Ceny včetně DPH.">
-          </label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend><label><input type="checkbox" id="faq_enabled"> Časté dotazy (FAQ)</label></legend>
-        <div data-show="faq_enabled" hidden>
-          <div class="modeswitch">
-            <label><input type="radio" name="faq_mode" value="generate" checked> Sestavte je za mě</label>
-            <label><input type="radio" name="faq_mode" value="provided"> Otázky dodám</label>
-          </div>
-          <div data-when="faq_mode=provided" hidden>
-            <div id="faq_items" class="items"></div>
-            <button type="button" class="add" data-add="faq">+ přidat otázku</button>
-          </div>
-          <div class="grid" data-when="faq_mode=generate">
-            <label>Kolik otázek?
-              <select id="faq_generate_count"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option></select>
-            </label>
-            <label class="span2">Jaká témata pokrýt? <span class="hint">nepovinné</span>
-              <input type="text" id="faq_hints" maxlength="300" placeholder="např. rezervace, parkování, zasílání vína balíkem">
-            </label>
-          </div>
-        </div>
-      </fieldset>
-    </details>
-
-    <details class="card" open>
-      <summary><span class="step">5</span> Kontakt</summary>
-      <div class="grid">
-        <label class="span2">Adresa provozovny *
-          <input type="text" id="contact_address" maxlength="160" placeholder="Vinařská 142, 692 01 Mikulov" required>
+        <label>Hlavní barva
+          <span class="colorrow">
+            <input type="color" id="color_picker" value="#1d3557" aria-label="výběr barvy">
+            <input type="text" id="color_primary" maxlength="7" placeholder="nechte na nás">
+          </span>
+          <span class="err" id="err-color_primary" aria-live="polite"></span>
         </label>
         <label>Telefon
-          <input type="tel" id="contact_phone" maxlength="20" placeholder="+420 605 123 456">
+          <input type="tel" id="phone" maxlength="20" autocomplete="tel" placeholder="+420 …">
         </label>
-        <label>Veřejný e-mail *
-          <input type="email" id="contact_email" placeholder="info@mojefirma.cz" required>
+        <label class="span2">Adresa provozovny
+          <input type="text" id="address" maxlength="160" placeholder="Vinařská 142, 692 01 Mikulov">
         </label>
-        <label class="span2">Otevírací doba <span class="hint">každý řádek zvlášť, max 7 řádků</span>
-          <textarea id="contact_hours" rows="3" placeholder="Po–Pá 13:00–18:00&#10;So 10:00–18:00"></textarea>
+        <label class="span2">Odkazy na podklady
+          <span class="hint">logo, fotky, stávající web, weby, které se vám líbí — každý odkaz na nový řádek</span>
+          <textarea id="links" rows="3" placeholder="https://…"></textarea>
+          <span class="err" id="err-links" aria-live="polite"></span>
         </label>
-        <label class="span2">Adresa pro mapu <span class="hint">nepovinné — pokud se liší, nebo chcete „GPS“</span>
-          <input type="text" id="contact_map" maxlength="160">
+        <label class="span2">Cokoliv dalšího
+          <textarea id="notes" rows="2" maxlength="1000" placeholder="např. web potřebujeme do konce měsíce"></textarea>
         </label>
-        <label class="check span2"><input type="checkbox" id="contact_form_enabled" checked>
-          Chci na webu kontaktní formulář</label>
-        <label class="span2" data-show="contact_form_enabled">Kam mají chodit zprávy z formuláře *
-          <input type="email" id="form_recipient" placeholder="objednavky@mojefirma.cz">
-        </label>
-      </div>
-    </details>
-
-    <details class="card" open>
-      <summary><span class="step">6</span> Vzhled a podklady</summary>
-      <div class="grid">
-        <label>Hlavní barva *
-          <span class="colorrow"><input type="color" id="color_primary_picker" value="#1d3557">
-          <input type="text" id="color_primary" value="#1d3557" maxlength="7" pattern="#[0-9a-fA-F]{6}"></span>
-          <span class="hint" id="contrast_hint"></span>
-        </label>
-        <label>Vedlejší barva <span class="hint">nepovinné</span>
-          <span class="colorrow"><input type="color" id="color_secondary_picker" value="#f4a261">
-          <input type="text" id="color_secondary" value="" maxlength="7" placeholder="necháme na nás"></span>
-        </label>
-        <label class="span2">Písmo
-          <select id="font_pair">
-            <option value="inter" selected>Neutrální a moderní (Inter)</option>
-            <option value="playfair-inter">Elegantní a prémiové (Playfair Display + Inter)</option>
-            <option value="fraunces-worksans">Hřejivé a poctivé (Fraunces + Work Sans)</option>
-            <option value="montserrat-opensans">Přátelské a univerzální (Montserrat + Open Sans)</option>
-            <option value="spacegrotesk-inter">Technické a přesné (Space Grotesk + Inter)</option>
-          </select>
-        </label>
-        <label class="span2">Weby, které se vám líbí <span class="hint">max 3 adresy, oddělené čárkou</span>
-          <input type="text" id="style_references" placeholder="https://www.sonberk.cz, https://…">
-        </label>
-        <label class="span2">Styl třemi slovy <span class="hint">max 5, oddělené čárkou</span>
-          <input type="text" id="style_keywords" placeholder="elegantní, vzdušný, tradiční">
-        </label>
-        <label class="span2">Logo — odkaz ke stažení <span class="hint">SVG nebo PNG; bez loga vytvoříme textové</span>
-          <input type="url" id="logo_url" placeholder="https://…/logo.svg">
-        </label>
-      </div>
-      <h3>Fotky</h3>
-      <p class="hint">Vložte odkazy (Úschovna, Drive, Dropbox…). U každé napište, co je na ní, a k čemu ji použít.</p>
-      <div id="photos_items" class="items"></div>
-      <button type="button" class="add" data-add="photos">+ přidat fotku</button>
-      <label class="mt">Když fotky nestačí:
-        <select id="assets_fallback">
-          <option value="stock" selected>doplňte licencované fotky z banky</option>
-          <option value="ai">doplňte AI generované fotky</option>
-          <option value="none">nedoplňujte nic</option>
-        </select>
-      </label>
-    </details>
-
-    <details class="card" open>
-      <summary><span class="step">7</span> Doména a viditelnost</summary>
-      <div class="grid">
-        <label>Doména webu *
-          <input type="text" id="domain" placeholder="mojefirma.cz" required>
-        </label>
-        <label>Město / působiště *
-          <input type="text" id="seo_city" maxlength="60" placeholder="Mikulov" required>
-        </label>
-        <label>Kraj
-          <input type="text" id="seo_region" maxlength="60" placeholder="Jihomoravský kraj">
-        </label>
-        <label>Země
-          <select id="seo_country"><option selected>CZ</option><option>SK</option><option>AT</option><option>DE</option></select>
-        </label>
-        <label class="span2">Titulek ve vyhledávači * <span class="hint">15–60 znaků, např. „Značka — co děláte a kde“</span>
-          <input type="text" id="seo_title" maxlength="60">
-          <span class="counter" data-for="seo_title" data-min="15" data-max="60"></span>
-        </label>
-        <label class="span2">Popis ve vyhledávači * <span class="hint">50–155 znaků</span>
-          <textarea id="seo_description" rows="2" maxlength="155"></textarea>
-          <span class="counter" data-for="seo_description" data-min="50" data-max="155"></span>
-        </label>
-        <label class="span2">Klíčová slova <span class="hint">max 8, oddělená čárkou</span>
-          <input type="text" id="seo_keywords" placeholder="vinařství Mikulov, degustace vína Pálava">
-        </label>
-        <label class="check span2"><input type="checkbox" id="analytics_enabled">
-          Chci anonymní statistiky návštěvnosti <span class="hint">(bez cookies, bez lišty)</span></label>
       </div>
     </details>
 
     <div class="card submitcard">
-      <label class="check"><input type="checkbox" id="consent">
-        Souhlasím se zpracováním uvedených údajů pro přípravu nabídky a výrobu webu. *</label>
+      <label class="check" for="consent">
+        <input type="checkbox" id="consent">
+        <span>Souhlasím se zpracováním uvedených údajů pro přípravu návrhu webu. *</span>
+      </label>
+      <span class="err" id="err-consent" aria-live="polite"></span>
       <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
-      <div id="errors" class="errors" hidden></div>
-      <button type="submit" class="primary" id="submit_btn">Odeslat zadání</button>
-      <p class="hint">Odesláním nic neplatíte. Ozveme se do 2 pracovních dnů s náhledem nebo doplňujícími dotazy.</p>
+      <button type="submit" class="primary" id="submit_btn">Chci náhled zdarma</button>
+      <p class="hint">Odesláním nic neplatíte a k ničemu se nezavazujete. Ozveme se do 2 pracovních dnů.</p>
     </div>
   </form>
 
@@ -309,10 +105,10 @@
 </main>
 
 <footer class="wrap foot">
-  <p>WebFactory · statické weby vyráběné AI pipeline · <a href="mailto:hanacekv@gmail.com">hanacekv@gmail.com</a></p>
+  <p><span class="brand-foot">Ajtík<span>.eu</span></span> · WebFactory — weby vyráběné AI pipeline · <a href="mailto:hanacekv@gmail.com">hanacekv@gmail.com</a></p>
 </footer>
 
-<noscript><div class="wrap"><p class="errors">Formulář vyžaduje zapnutý JavaScript.</p></div></noscript>
+<noscript><div class="wrap"><p class="errbox">Formulář vyžaduje zapnutý JavaScript.</p></div></noscript>
 <script src="js/brief-model.js"></script>
 <script src="js/form.js"></script>
 </body>
